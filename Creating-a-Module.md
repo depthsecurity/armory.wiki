@@ -112,7 +112,7 @@ For our module, we want to take direct control over the `data`, `domain`, `domai
 
         self.options.add_argument('--data', help="Path to the providers_data.csv file")
         self.options.add_argument('-d', '--domain', help="Domain to run the tool against.")
-        self.options.add_argument('-i', '--import', help="Import subdomains from the database.")
+        self.options.add_argument('-i', '--import', help="Import subdomains from the database.", action="store_true")
 ```
 
 The next function we need to modify is the `get_targets` function. This gets the parsed arguments passed to it, and returns a list of tuples containing the targets and output files. We will build a target list based on the domain names either passed with "-d", or import them directly from the database.
