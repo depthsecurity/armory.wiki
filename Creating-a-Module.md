@@ -7,3 +7,7 @@ Armory's usefulness comes from being able to quickly code up a module for a tool
 
 # Custom Module
 
+As an example, we'll build a module for a `tko-subs`, a tool used to check various domains to see if they are vulnerable to hijacking. (The tool can be found [here](https://github.com/anshumanbh/tko-subs).
+
+## Create the skeleton
+
