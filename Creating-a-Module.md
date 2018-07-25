@@ -62,13 +62,13 @@ The `run` function of the ToolTemplate looks like the following:
 
 This verifies the binary exists, sets the timeout used for Popen, then calls `self.get_targets` to generate a list of targets and output paths to attack. Next it checks if the `no_binary` flag was passed, and if not, builds the command with `self.build_cmd` which contains format placeholders {output} and {target}. It then builds a full list of command targets with the command split into a list, as well as the timeout appended on the end. Finally, the whole mess is sent to pool.map for multithreading goodness!
 
-*A note on the timeout* The timeout doesn't actually kill the process if it runs too long, it just moves on. This is good for things like directory brute forcing, so sites that respond... very... slowly... don't bog down everything.
+**A note on the timeout** The timeout doesn't actually kill the process if it runs too long, it just moves on. This is good for things like directory brute forcing, so sites that respond... very... slowly... don't bog down everything.
 
 As an example, we'll build a module for `tko-subs`, a tool used to check various domains to see if they are vulnerable to hijacking. (The tool can be found [here](https://github.com/anshumanbh/tko-subs)).
 
 ## Create the skeleton
 
-For the first step, we'll copy the skeleton for a tool template from the "SampleToolModule.py" file into a new "Tko-subs.py" file.
+For the first step, we'll copy the skeleton for a tool from the "SampleToolModule.py" file into a new "Tko-subs.py" file.
 
 ```
 cd included/modules
