@@ -30,4 +30,4 @@ FAQ - Frequently Asked Questions
 
 # Module/Report Development
 
-Creating a module
+[[How to Create a Module|Creating a module]]
