@@ -25,8 +25,8 @@ Armory is a tool meant to take in a lot of external and discovery data from a lo
 Additionally, it is meant to be easily extendable. Don't see a module for your favorite tool? Write one up! Want to export data in just the right format for your reporting? Create a new report!
 
 # Help
-[[Basic Usage|Basic Usage]] - Basic Usage on how to use Armory.
-[[Configuration|Configuration]] - Information on how to configure Armory and the various modules.
-[[FAQ|FAQ]] - Frequently Asked Questions
-[[How to Create a Module|Creating a module]] - Instructions on how to create a module of your own.
-[[How to Create a Report|Creating a Report]] - Instructions on how to create a report of your own.
+- [[Basic Usage|Basic Usage]] - Basic Usage on how to use Armory.
+- [[Configuration|Configuration]] - Information on how to configure Armory and the various modules.
+- [[FAQ|FAQ]] - Frequently Asked Questions
+- [[How to Create a Module|Creating a module]] - Instructions on how to create a module of your own.
+- [[How to Create a Report|Creating a Report]] - Instructions on how to create a report of your own.
