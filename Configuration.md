@@ -39,4 +39,31 @@ The [DATABASE] section has options for configuring the database. At this time, A
 
 ## Module configuration
 
-Any module can have configuration options specified in `<module_name>.ini`. For example, 
+Any module can have configuration options specified in `<module_name>.ini`. The basic format of the file is:
+```
+[ModuleOptions]
+<argument> = <value>
+<argument> = <value>
+```
+
+When processing module arguments, Armory will first read in arguments from the configuration file, then override it with any options explicitly passed on the command line/interactive mode. This can be useful for hardcoding commonly used settings, such as binary paths.
+
+For example, we can create a sample configuration for the "Tko-subs" module. Create `config/Tko-subs.ini` with the following (change the path to match your own):
+```
+[ModuleSettings]
+binary = /home/danny/src/tko-subs/tko-subs
+```
+
+Now you no longer need to supply the binary path on the command line. Another very useful settings are the *profile* definitions that many of the tool modules support. These allow you to configure preset configurations for extra arguments that will be passed to the tool. For example, suppose you have multiple nmap profiles you would use, depending on the stage of the scanning you are on. You could set up a configure file like follows:
+
+`Nmap.ini`
+```
+[ModuleSettings]
+profile1_data = "-T4 --scripts=ssl-cert,http-headers,http-methods,http-auth,http-title,http-robots.txt,banner -p21,22,23,25,80,110,443,467,587,8000,8080,8081,8082,8443,8008,1099,5005,9080,8880,8887,7001,7002,16200 -sS --open"
+profile2_data = "-sV --open"
+profile3_data = "-sV -p0-65535"
+```
+
+With this, you'd be able to add the various options by passing Armory the --profile1, --profile2, or --profile3 arguments.
+
+
