@@ -1,6 +1,12 @@
 # Overview
 
-Armory's usefulness comes from being able to quickly code up a module for a tool and ingest the output for useful data. This data can then be inserted into the database, and used with other tools or reports. Right now, modules are based off of templates in `included/ModuleTemplate.py`. The two templates are as follows:
+Armory's usefulness comes from being able to quickly code up a module for a tool and ingest the output for useful data. This data can then be inserted into the database, and used with other tools or reports. Throughout this page, we use the following terminology:
+
+- Module: This is a Python file that lives in `includes/modules`. These are made available via both `armory.py` and `armory_interactive.py`. They are used to *do* something, such as run a tool.
+- Report: This is a Python file that lives in `includes/reports`. These are also made available via both `armory.py` and `armory_interactive.py`. They are used to present data in some format back to the user. They can query the database or even process tool output directly.
+- Template: Templates are basic skeleton classes sitting in `included/`. All of the modules and reports inherit a template for their functionality. The templates usually contain generic code to do common tasks. Anything in the template can be overridden in the module/report itself.
+- 
+Right now, modules are based off of templates in `included/ModuleTemplate.py`. The two templates are as follows:
 
 - ModuleTemplate: Basic template with almost nothing built in. This is what you would base any "out-of-the-box" modules.
 - ToolTemplate: Template designed to allow one to easily create a multithreaded module for an arbitrary tool, and process the output.
@@ -39,7 +45,9 @@ The imports at the top import the base template. The `set_options` function defi
 The `run` function of the ToolTemplate looks like the following:
 
 ```
-    def run(self, args):
+def run(self, args):
+        if args.tool_args:
+            args.tool_args = ' '.join(args.tool_args)
         if not args.binary:
             self.binary = which.run(self.binary_name)
         else:
@@ -47,20 +55,24 @@ The `run` function of the ToolTemplate looks like the following:
 
         if not self.binary:
             print("%s binary not found. Please explicitly provide path with --binary" % self.name)
+
         else:
-            timeout = int(args.timeout)
+            if args.timeout:
+                timeout = int(args.timeout)
+            else:
+                timeout = None
             targets = self.get_targets(args)
             
             if not args.no_binary:
                 cmd = self.build_cmd(args)
-                cmds = [shlex.split(cmd.format(target=t[0], output=t[1])) + [timeout] for t in targets]
+                cmds = [shlex.split(cmd.format(**t)) + [timeout] for t in targets]
                 pool = ThreadPool(int(args.threads))
 
                 pool.map(run_cmd, cmds)
             self.process_output(targets)
 ```
 
-This verifies the binary exists, sets the timeout used for Popen, then calls `self.get_targets` to generate a list of targets and output paths to attack. Next it checks if the `no_binary` flag was passed, and if not, builds the command with `self.build_cmd` which contains format placeholders {output} and {target}. It then builds a full list of command targets with the command split into a list, as well as the timeout appended on the end. Finally, the whole mess is sent to pool.map for multithreading goodness!
+This verifies the binary exists, sets the timeout used for Popen, then calls `self.get_targets` to generate a list of dictionaries that contain placeholder data that will be inserted into the command. Next it checks if the `no_binary` flag was passed, and if not, builds the command with `self.build_cmd` which contains format placeholders. It then builds a full list of command targets with the command split into a list, as well as the timeout appended on the end. Finally, the whole mess is sent to pool.map for multithreading goodness!
 
 **A note on the timeout** The timeout doesn't actually kill the process if it runs too long, it just moves on. This is good for things like directory brute forcing, so sites that respond... very... slowly... don't bog down everything.
 
@@ -68,7 +80,7 @@ As an example, we'll build a module for `tko-subs`, a tool used to check various
 
 ## Create the skeleton
 
-For the first step, we'll copy the skeleton for a tool from the "SampleToolModule.py" file into a new "Tko-subs.py" file.
+For the first step, we'll copy the skeleton for a tool from the "SampleToolModule.py" module into a new "Tko-subs.py" file.
 
 ```
 cd included/modules
@@ -87,23 +99,27 @@ class Module(ToolTemplate):
     '''    
     name = "SampleToolModule"
     binary_name = "sample-tool"
+
     def set_options(self):
         super(Module, self).set_options()
 
         self.options.add_argument('-p', '--print_message', help="Message to print")
 
+        # Change the default timeout
+        self.options.set_defaults(timeout="15")
     
     def get_targets(self, args):
         '''
-        This module is used to build out a target list and output file list, depending on the arguments. Should return a
-        list in the format [(target, output), (target, output), etc, etc]
+        This module is used to build out a target list containing dictionaries that will get plugged into
+        the commands that are executed.
         '''
 
         return []
 
     def build_cmd(self, args):
         '''
-        Create the actual command that will be executed. Use {target} and {output} as placeholders.
+        Create the actual command that will be executed. Use {target}, {output}, etc as placeholders. These
+        should match up to the dictionaries returned by get_targets()
         '''
         
         return ''
@@ -132,10 +148,10 @@ The first function `set_options` is used to add any additional options that will
 
 ```
         self.options.add_argument('-b', '--binary', help="Path to the binary")
-        self.options.add_argument('-o', '--output_path', help="Relative path (to the base directory) to store Fierce output", default="fierceFiles")
+        self.options.add_argument('-o', '--output_path', help="Relative path (to the base directory) to store output", default=self.name)
         self.options.add_argument('--threads', help="Number of Armory threads to use", default="10")
         self.options.add_argument('--timeout', help="Thread timeout in seconds, default is 300.", default="300")
-        self.options.add_argument('--extra_args', help="Additional arguments to be passed to the tool")
+        self.options.add_argument('--tool_args', help="Additional arguments to be passed to the tool", nargs=argparse.REMAINDER)
         self.options.add_argument('--no_binary', help="Runs through without actually running the binary. Useful for if you already ran the tool and just want to process the output.", action="store_true")
 ```
 
@@ -173,7 +189,8 @@ For our module, we want to take direct control over the `data`, `domain`, `domai
 
         self.options.add_argument('--data', help="Path to the providers_data.csv file")
         self.options.add_argument('-d', '--domain', help="Domain to run the tool against.")
-        self.options.add_argument('-i', '--import', help="Import subdomains from the database.", action="store_true")
+        self.options.add_argument('-i', '--importdb', help="Import subdomains from the database.", action="store_true")
+        self.options.add_argument('--rescan', help="Rescan already processed entries", action="store_true")
 ```
 
 ## Defining Targets
@@ -184,164 +201,7 @@ The next function we need to modify is the `get_targets` function. This gets the
     def get_targets(self, args):
         '''
         This module is used to build out a target list and output file list, depending on the arguments. Should return a
-        list in the format [(target, output), (target, output), etc, etc]
-        '''
-
-        # Create an empty list to add targets to
-        domains = []
-        
-        # Check if a domain has been explicitly passed, and if so add it to targets
-        if args.domain:
-            domains.append(args.domain)
-
-        # Check if the --import option was passed  and if so get data from the domain.
-        # The scoping is set to "active" since the tool could potentially make a
-        # request from the server.
-
-        if args.i:
-            all_domains = self.Domain.all(scope_type="active")
-            for d in all_domains:
-                domains.append(d.domain)
-
-
-        # Set the output_path base, as a junction of the base_path and the path name supplied
-        if args.output_path[0] == "/":
-            output_path = os.path.join(self.base_config['PROJECT']['base_path'], args.output_path[1:] )
-        else:
-            output_path = os.path.join(self.base_config['PROJECT']['base_path'], args.output_path)
-
-        # Create the path if it doesn't already exist
-        if not os.path.exists(output_path):
-            os.makedirs(output_path)
-
-        res = []
-
-        # Create the final targets list, with output paths added.
-        for d in domains:
-            res.append((d, os.path.join(output_path, d)))
-
-        return res
-```
-
-We've also added  another import for the `DomainRepository` class, as well as an `__init__` function to set up the database.
-
-```
-from database.repositories import DomainRepository
-import os
-```
-
-```
-    def __init__(self, db):
-        self.db = db
-        self.Domain = DomainRepository(db, self.name)
-```
-
-## Building the Tool Command
-
-Next we set up the `build_cmd` function. This takes the parsed arguments and builds out the actual command template that will be used, with format placeholders for the target and output filenames. This returns a string containing both `{target}` and `{output}`.
-
-```
-    def build_cmd(self, args):
-        '''
-        Create the actual command that will be executed. Use {target} and {output} as placeholders.
-        '''
-        cmd = self.binary + " -domain {target}  -output {output} "
-        
-        # Add in any extra arguments passed in the extra_args parameter
-        if args.extra_args:
-            cmd += args.extra_args
-        # Add that data parameter in there
-
-        cmd += " -data " + args.data
-        return cmd
-```
-
-## Processing Output
-
-Now we have a module that will run the tool, and generate output. The final step is to go get that output and ingest it back into the database. This won't always be necessary, depending on the tool. We'll modify the `process_output` function to parse all the output files. It is passed the target list generated earlier.
-
-```
-    def process_output(self, cmds):
-        '''
-        Process the output generated by the earlier commands.
-        '''
-
-        # Cycle through all of the targets we ran earlier
-        for c in cmds:
-            
-            output_file = c[1]
-
-            # Read file
-            data = open(output_file).read().split('\n')
-
-            # Quick and dirty way to filter out headers and blank lines, as well
-            # as duplicates
-            res = list(set([d for d in data if 'Domain,Cname,Provider' not in d and d]))
-            if res:
-                # Load up the DB entry.
-                created, subdomain = self.Domain.find_or_create(domain=c[0])
-
-                # Process results
-                for d in res:
-                    results = d.split(',')
-
-                    if results[3] == "false":
-                        display_warning("Hosting found at {} for {}, not vulnerable.".format(c[0], results[2]))
-
-                    elif results[3] == "true":
-                        display_new("{} vulnerable to {}!".format(c[0], results[2]))
-                        if not subdomain.meta[self.name].get('vulnerable', False):
-                            subdomain.meta[self.name]['vulnerable'] = []
-                        subdomain.meta[self.name]['vulnerable'].append(d)
-                        
-                    else:
-                        display_warning("Not sure of result: {}".format(data))
-                
-                # This is a little hackish, but needed to get data to save
-                t = dict(subdomain.meta)
-                self.Domain.commit()
-                subdomain.meta = t
-
-                        
-        self.Domain.commit()
-```
-
-## Final Module
-
-Finally, our module should look like this:
-
-```
-#!/usr/bin/python
-
-from included.ModuleTemplate import ToolTemplate
-from database.repositories import DomainRepository
-from included.utilities.color_display import display_new, display_error, display_warning, display
-import os
-
-class Module(ToolTemplate):
-    '''
-    This tool will check various subdomains for domain takeover vulnerabilities.
-    '''    
-    name = "Tko-subs"
-    binary_name = "tko-subs"
-
-    def __init__(self, db):
-        self.db = db
-        self.Domain = DomainRepository(db, self.name)
-    
-
-    def set_options(self):
-        super(Module, self).set_options()
-
-        self.options.add_argument('--data', help="Path to the providers_data.csv file")
-        self.options.add_argument('-d', '--domain', help="Domain to run the tool against.")
-        self.options.add_argument('-i', '--importdb', help="Import subdomains from the database.", action="store_true")
-        self.options.add_argument('--rescan', help="Rescan already processed entries", action="store_true")
-    
-    def get_targets(self, args):
-        '''
-        This module is used to build out a target list and output file list, depending on the arguments. Should return a
-        list in the format [(target, output), (target, output), etc, etc]
+        list in the format [{'target':target, 'output':output}, {'target':target, 'output':output}, etc, etc]
         '''
 
         # Create an empty list to add targets to
@@ -378,7 +238,169 @@ class Module(ToolTemplate):
 
         # Create the final targets list, with output paths added.
         for d in domains:
-            res.append((d, os.path.join(output_path, d)))
+            res.append({'target':d, 'output':os.path.join(output_path, d)})
+
+        return res
+```
+
+We've also added  another import for the `DomainRepository` class, as well as an `__init__` function to set up the database.
+
+```
+from database.repositories import DomainRepository
+import os
+```
+
+```
+    def __init__(self, db):
+        self.db = db
+        self.Domain = DomainRepository(db, self.name)
+```
+
+## Building the Tool Command
+
+Next we set up the `build_cmd` function. This takes the parsed arguments and builds out the actual command template that will be used, with format placeholders for the target and output filenames. This returns a string containing both `{target}` and `{output}`, since these were used in the dictionaries from `get_targets`.
+
+```
+    def build_cmd(self, args):
+        '''
+        Create the actual command that will be executed. Use {target} and {output} as placeholders.
+        '''
+        cmd = self.binary + " -domain {target}  -output {output} "
+        
+        # Add in any extra arguments passed in the extra_args parameter
+        if args.tool_args:
+            cmd += args.tool_args
+        # Add that data parameter in there
+
+        cmd += " -data " + args.data
+        return cmd
+```
+
+## Processing Output
+
+Now we have a module that will run the tool, and generate output. The final step is to go get that output and ingest it back into the database. This won't always be necessary, depending on the tool. We'll modify the `process_output` function to parse all the output files. It is passed the target list generated earlier.
+
+```
+    def process_output(self, cmds):
+        '''
+        Process the output generated by the earlier commands.
+        '''
+
+        # Cycle through all of the targets we ran earlier
+        for c in cmds:
+            
+            output_file = c['output']
+            target = c['target']
+
+            # Read file
+            data = open(output_file).read().split('\n')
+
+            # Quick and dirty way to filter out headers and blank lines, as well
+            # as duplicates
+            res = list(set([d for d in data if 'Domain,Cname,Provider' not in d and d]))
+            if res:
+                # Load up the DB entry.
+                created, subdomain = self.Domain.find_or_create(domain=target)
+
+                # Process results
+                for d in res:
+                    results = d.split(',')
+
+                    if results[3] == "false":
+                        display_warning("Hosting found at {} for {}, not vulnerable.".format(target, results[2]))
+
+                    elif results[3] == "true":
+                        display_new("{} vulnerable to {}!".format(target, results[2]))
+                        if not subdomain.meta[self.name].get('vulnerable', False):
+                            subdomain.meta[self.name]['vulnerable'] = []
+                        subdomain.meta[self.name]['vulnerable'].append(d)
+                        
+                    else:
+                        display_warning("Not sure of result: {}".format(data))
+                
+                # This is a little hackish, but needed to get data to save
+                t = dict(subdomain.meta)
+                self.Domain.commit()
+                subdomain.meta = t
+
+                        
+        self.Domain.commit()
+```
+
+## Final Module
+
+Finally, our module should look like this:
+
+```
+#!/usr/bin/python
+
+from included.ModuleTemplate import ToolTemplate
+from database.repositories import DomainRepository
+from included.utilities.color_display import display_new, display_error, display_warning, display
+import os
+import pdb
+
+class Module(ToolTemplate):
+    '''
+    This tool will check various subdomains for domain takeover vulnerabilities.
+    '''    
+    name = "Tko-subs"
+    binary_name = "tko-subs"
+
+    def __init__(self, db):
+        self.db = db
+        self.Domain = DomainRepository(db, self.name)
+    
+
+    def set_options(self):
+        super(Module, self).set_options()
+
+        self.options.add_argument('--data', help="Path to the providers_data.csv file")
+        self.options.add_argument('-d', '--domain', help="Domain to run the tool against.")
+        self.options.add_argument('-i', '--importdb', help="Import subdomains from the database.", action="store_true")
+        self.options.add_argument('--rescan', help="Rescan already processed entries", action="store_true")
+    
+    def get_targets(self, args):
+        '''
+        This module is used to build out a target list and output file list, depending on the arguments. Should return a
+        list in the format [{'target':target, 'output':output}, {'target':target, 'output':output}, etc, etc]
+        '''
+
+        # Create an empty list to add targets to
+        domains = []
+        
+        # Check if a domain has been explicitly passed, and if so add it to targets
+        if args.domain:
+            domains.append(args.domain)
+
+        # Check if the --import option was passed  and if so get data from the domain.
+        # The scoping is set to "active" since the tool could potentially make a
+        # request from the server.
+
+        if args.importdb:
+            if args.rescan:
+                all_domains = self.Domain.all(scope_type="active")
+            else:
+                all_domains = self.Domain.all(scope_type="active", tool=self.name)
+            for d in all_domains:
+                domains.append(d.domain)
+
+
+        # Set the output_path base, as a junction of the base_path and the path name supplied
+        if args.output_path[0] == "/":
+            output_path = os.path.join(self.base_config['PROJECT']['base_path'], args.output_path[1:] )
+        else:
+            output_path = os.path.join(self.base_config['PROJECT']['base_path'], args.output_path)
+
+        # Create the path if it doesn't already exist
+        if not os.path.exists(output_path):
+            os.makedirs(output_path)
+
+        res = []
+
+        # Create the final targets list, with output paths added.
+        for d in domains:
+            res.append({'target':d, 'output':os.path.join(output_path, d)})
 
         return res
 
@@ -389,8 +411,8 @@ class Module(ToolTemplate):
         cmd = self.binary + " -domain {target}  -output {output} "
         
         # Add in any extra arguments passed in the extra_args parameter
-        if args.extra_args:
-            cmd += args.extra_args
+        if args.tool_args:
+            cmd += args.tool_args
         # Add that data parameter in there
 
         cmd += " -data " + args.data
@@ -405,7 +427,8 @@ class Module(ToolTemplate):
         # Cycle through all of the targets we ran earlier
         for c in cmds:
             
-            output_file = c[1]
+            output_file = c['output']
+            target = c['target']
 
             # Read file
             data = open(output_file).read().split('\n')
@@ -415,17 +438,17 @@ class Module(ToolTemplate):
             res = list(set([d for d in data if 'Domain,Cname,Provider' not in d and d]))
             if res:
                 # Load up the DB entry.
-                created, subdomain = self.Domain.find_or_create(domain=c[0])
+                created, subdomain = self.Domain.find_or_create(domain=target)
 
                 # Process results
                 for d in res:
                     results = d.split(',')
 
                     if results[3] == "false":
-                        display_warning("Hosting found at {} for {}, not vulnerable.".format(c[0], results[2]))
+                        display_warning("Hosting found at {} for {}, not vulnerable.".format(target, results[2]))
 
                     elif results[3] == "true":
-                        display_new("{} vulnerable to {}!".format(c[0], results[2]))
+                        display_new("{} vulnerable to {}!".format(target, results[2]))
                         if not subdomain.meta[self.name].get('vulnerable', False):
                             subdomain.meta[self.name]['vulnerable'] = []
                         subdomain.meta[self.name]['vulnerable'].append(d)
