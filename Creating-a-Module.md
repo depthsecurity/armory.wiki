@@ -5,7 +5,8 @@ Armory's usefulness comes from being able to quickly code up a module for a tool
 - Module: This is a Python file that lives in `includes/modules`. These are made available via both `armory.py` and `armory_interactive.py`. They are used to *do* something, such as run a tool.
 - Report: This is a Python file that lives in `includes/reports`. These are also made available via both `armory.py` and `armory_interactive.py`. They are used to present data in some format back to the user. They can query the database or even process tool output directly.
 - Template: Templates are basic skeleton classes sitting in `included/`. All of the modules and reports inherit a template for their functionality. The templates usually contain generic code to do common tasks. Anything in the template can be overridden in the module/report itself.
-- 
+- Tool: This is some third party application that isn't a part of Armory, but that a module can run and process that output of.
+
 Right now, modules are based off of templates in `included/ModuleTemplate.py`. The two templates are as follows:
 
 - ModuleTemplate: Basic template with almost nothing built in. This is what you would base any "out-of-the-box" modules.
