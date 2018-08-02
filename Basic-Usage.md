@@ -5,8 +5,8 @@ The whole idea of Armory is to be able to run tools, get data back from those to
 # Basic Commands
 
 Armory comes with two different methods for interacting with it:
--`armory.py` - This is the command line version. Arguments are passed on the command line.
--`armory-interactive.py` - This is an interactive pseudo shell. It contains a bit more autocomplete.
+- `armory.py` - This is the command line version. Arguments are passed on the command line.
+- `armory-interactive.py` - This is an interactive pseudo shell. It contains a bit more autocomplete.
 
 Most of the documentation will focus on the `armory.py`, but the same concepts apply to both interfaces.
 
