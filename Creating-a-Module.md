@@ -81,7 +81,7 @@ As an example, we'll build a module for `tko-subs`, a tool used to check various
 
 ## Create the skeleton
 
-For the first step, we'll copy the skeleton for a tool from the "SampleToolModule.py" module into a new "Tko-subs.py" file.
+For the first step, we'll copy the skeleton for a tool from the `SampleToolModule.py` module into a new `Tko-subs.py` file.
 
 ```
 cd included/modules
@@ -132,7 +132,7 @@ class Module(ToolTemplate):
 ```
 ## Initial Customization
 
-As the very first thing, we'll update the name field to reflect the module, as well as update the binary_name. This name will be searched for in the path if the --binary flag is not provided. We'll also update the help text.
+As the very first thing, we'll update the name field to reflect the module, as well as update the `binary_name`. This name will be searched for in the path if the `--binary` flag is not provided. We'll also update the help text.
 
 ```
 class Module(ToolTemplate):
@@ -196,7 +196,7 @@ For our module, we want to take direct control over the `data`, `domain`, `domai
 
 ## Defining Targets
 
-The next function we need to modify is the `get_targets` function. This gets the parsed arguments passed to it, and returns a list of tuples containing the targets and output files. We will build a target list based on the domain names either passed with "-d", or import them directly from the database.
+The next function we need to modify is the `get_targets` function. This gets the parsed arguments passed to it, and returns a list of tuples containing the targets and output files. We will build a target list based on the domain names either passed with `-d`, or import them directly from the database.
 
 ```
     def get_targets(self, args):
