@@ -64,6 +64,6 @@ profile2_data = "-sV --open"
 profile3_data = "-sV -p0-65535"
 ```
 
-With this, you'd be able to add the various options by passing Armory the --profile1, --profile2, or --profile3 arguments.
+With this, you'd be able to add the various options by passing Armory the `--profile1`, `--profile2`, or `--profile3` arguments.
 
 
