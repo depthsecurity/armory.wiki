@@ -33,7 +33,7 @@ server = server
 host = host
 ```
 
-The [PROJECT] section contains specific settings for various projects. It is recommended to use a unique `base_path` for each assessment you are doing. By default (and with a couple exceptions (*cough* aquatone *cough*) all output is stored under the base_path. This allows you to keep all of the data of the assessment in one place.
+The [PROJECT] section contains specific settings for various projects. It is recommended to use a unique `base_path` for each assessment you are doing. By default all output is stored under the base_path. This allows you to keep all of the data of the assessment in one place.
 
 The [DATABASE] section has options for configuring the database. At this time, Armory has only been tested with sqlite3, but since the backend is SQLAlchemy other databases should work.
 
