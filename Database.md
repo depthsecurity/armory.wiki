@@ -7,7 +7,7 @@ Armory by default uses SQLite on the backend. It is using SQLAlchemy, so it _sho
 The database is composed of several tables that store relevant information returned from tools and provide information to supply to tools. A basic breakdown of each table and its columns is provided here.
 
 # Schema
-```sql
+```sqlite
 CREATE TABLE cve (
 	source_tool VARCHAR, 
 	created_date DATETIME, 
