@@ -31,3 +31,8 @@ len(domains)
 print(domains[0].domain)
 ```
 
+The objects themselves are using SQLAlchemy and inherit all of the basic methods.
+
+#Helper functions
+
+A couple of helper functions have been created so far. The best bet is to look in `shell.py` to see what is there, or just type `dir()` to get a list of the functions available.
