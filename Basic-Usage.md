@@ -5,17 +5,16 @@ The whole idea of Armory is to be able to run tools, get data back from those to
 # Basic Commands
 
 Armory comes with two different methods for interacting with it:
-- `armory.py` - This is the command line version. Arguments are passed on the command line.
-- `armory-interactive.py` - This is an interactive pseudo shell. It contains a bit more autocomplete.
+- `armory` - This is the command line version. Arguments are passed on the command line.
 
 Most of the documentation will focus on the `armory.py`, but the same concepts apply to both interfaces.
 
 To get help on Armory itself:
 
-`./armory.py -h`
+`armory -h`
 
 ```
-usage: armory.py [-h] [-m MODULE] [-lm] [-M] [-r REPORT] [-lr] [-R] [-v]
+usage: armory [-h] [-m MODULE] [-lm] [-M] [-r REPORT] [-lr] [-R] [-v]
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -61,7 +60,7 @@ Available modules:
 
 To see help for a specific module, use the -M parameter.
 
-`armory.py -m Ingestor -M`
+`armory -m Ingestor -M`
 
 ```
 Ingestor
@@ -113,17 +112,17 @@ This makes more sense as you use it!
 
 Now that the basics are out of the way, how do we actually do work with Armory? To start off, let's take a basic workflow. You are conducting a test on a client with the domain foo.bar, and a net block of 192.168.23.0/24. The first thing you want to do is put the domains and IPs into the database along with their scoping. The module to do this is `Ingestor`, which is used to explicitly add hosts to the database.
 
-`./armory.py -m Ingestor -i 192.168.23.0/24 -a`
+`armory -m Ingestor -i 192.168.23.0/24 -a`
 
 This will import the CIDR as active scoped.
 
-`./armory.py -m Ingestor -d foo.bar -p`
+`armory -m Ingestor -d foo.bar -p`
 
 This will import foo.bar as a passively scoped domain.
 
 To start off, maybe we want to run Sublist3r and see if we can grab some useful domains.
 
-`./armory -m Sublist3r -M`
+`armory -m Sublist3r -M`
 
 ```
 usage: Sublist3r [-h] [-b BINARY] [-o OUTPUT_PATH] [--threads THREADS]
@@ -168,17 +167,14 @@ optional arguments:
 
 We'll use the database to supply the domains to scan.
 
-`./armory.py -m Sublist3r -i`
+`armory -m Sublist3r -i`
 
 This will get you some new subdomains. You will also notice that Armory automatically resolves the IPs, as well as does whois lookups to find the CIDRs the IPs belong to.
 
 Now lets do a brute force for subdomains using Gobuster.
 
-`./armory.py -m GobusterDNS -i --tool_args -w ~/src/SecLists/Discovery/DNS/subdomains-top1mil-110000.txt -t 100`
+`armory -m GobusterDNS -i --tool_args -w ~/src/SecLists/Discovery/DNS/subdomains-top1mil-110000.txt -t 100`
 
 Every argument after `--tool_args` gets passed directly to the tool.
-
-
-
 
 
