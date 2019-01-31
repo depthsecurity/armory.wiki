@@ -2,7 +2,7 @@
 
 On first run, Armory creates the folder `$HOME/.armory`. Armory makes use of `.ini` files located in the config folder for setting default options for various commands, as well as configuring Armory itself. 
 
-_PROTIP:_ The armory config home can be changed by setting the environment variable `ARMORY_HOME` to the folder you'd like to use. You can also set `ARMORY_CONFIG` to the base config filename you want (settings.ini by default).
+*PROTIP:* The armory config home can be changed by setting the environment variable `ARMORY_HOME` to the folder you'd like to use. You can also set `ARMORY_CONFIG` to the base config filename you want (settings.ini by default).
 
 # settings.ini
 
@@ -39,7 +39,7 @@ filename = armory.database.sqlite3
 
 The [PROJECT] section contains specific settings for various projects. It is recommended to use a unique `base_path` for each assessment you are doing. By default all output is stored under the base_path. This allows you to keep all of the data of the assessment in one place.
 
-The [DATABASE] section has options for configuring the database. At this time, Armory has only been tested with sqlite3, but since the backend is SQLAlchemy other databases should work.
+The [DATABASE] section has options for configuring the database. At this time, Armory has only been tested with sqlite3 and mysql. Since the backend is SQLAlchemy other databases should work, other ORMs would probably work with a little bit of configuration.
 
 ## Module configuration
 
@@ -51,13 +51,13 @@ Any module can have configuration options specified in `<module_name>.ini`. The 
 <argument> = <value>
 ```
 
-When processing module arguments, Armory will first read in arguments from the configuration file, then override it with any options explicitly passed on the command line/interactive mode. This can be useful for hardcoding commonly used settings, such as binary paths.
+When a config folder is created, sample config files are generated for all of the modules. When processing module arguments, Armory will first read in arguments from the configuration file, then override it with any options explicitly passed on the command line/interactive mode. This can be useful for hardcoding commonly used settings, such as binary paths.
 
-For example, we can create a sample configuration for the "Tko-subs" module. Create `config/Tko-subs.ini` with the following (change the path to match your own):
+For example, we can create a sample configuration for the "Tko-subs" module. Create `Tko-subs.ini` with the following (change the path to match your own):
 
 ```
 [ModuleSettings]
-binary = /home/danny/src/tko-subs/tko-subs
+binary = /home/user/src/tko-subs/tko-subs
 ```
 
 Now you no longer need to supply the binary path on the command line. Another very useful settings are the *profile* definitions that many of the tool modules support. These allow you to configure preset configurations for extra arguments that will be passed to the tool. For example, suppose you have multiple nmap profiles you would use, depending on the stage of the scanning you are on. You could set up a configure file like follows:
