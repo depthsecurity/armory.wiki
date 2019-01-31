@@ -14,7 +14,7 @@ The schema for the various tables is generated on the fly by SQLAlchemy. You can
 
 The following functions are provided for all of the models.
 
-# find_or_create
+## find_or_create
 
 `find_or_create(only_tool, **kwargs)`
 
@@ -24,7 +24,7 @@ This function is used to get a database object for an object being added to the 
 created, domain = Domain.find_or_create(only_tool=False, domain='blah.com')
 ```
 
-# all
+## all
 
 `all(tool=False, scope_type="", **kwargs)`
 
@@ -36,7 +36,7 @@ There is basic search functionality, where you can pass a field name and a value
 cidrs = CIDRs.all(scope_type="passive", org_name="Godaddy LLC")
 ```
 
-# get_query
+## get_query
 
 `get_query()`
 
@@ -47,7 +47,7 @@ qry, model = Users.get_query()
 a_users = qry.filter(model.email.like('a%@domain.%'))
 ```
 
-# commit
+## commit
 
 `commit()`
 
