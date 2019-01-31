@@ -1,17 +1,19 @@
 # Configuring Armory
 
-Armory makes use of `.ini` files located in `config/` for setting default options for various commands, as well as configuring Armory itself.
+On first run, Armory creates the folder `$HOME/.armory`. Armory makes use of `.ini` files located in the config folder for setting default options for various commands, as well as configuring Armory itself. 
+
+_PROTIP:_ The armory config home can be changed by setting the environment variable `ARMORY_HOME` to the folder you'd like to use. You can also set `ARMORY_CONFIG` to the base config filename you want (settings.ini by default).
 
 # settings.ini
 
-The file `config/settings.ini` contains the base configuration for Armory. For convenience, a file `settings.ini.sample` is included. The contents are as follows:
+The file `settings.ini` contains the base configuration for Armory. For convenience, a basic `settings.ini` is included. The contents are as follows:
 
 ```
 [PROJECT]
 # This is the base path of the project. All generated data as well
 # as the database will be stored in here. Ideally, you change this
 # path with each new project.
-base_path = /home/user/path
+base_path = .
 
 # This is the path for custom reports and modules that aren't
 # necessarily synced up with git. This is for stuff that doesn't
@@ -21,16 +23,18 @@ base_path = /home/user/path
 # custom_modules = /opt/custom/modules
 
 [DATABASE]
+# sqlite3 and mysql supported so far
 backend = sqlite3
 
 # Used for sqlite3 - name of file
-filename = database.sqlite3
+filename = armory.database.sqlite3
 
 # Used for MySQL
-username = user
-password = password
-server = server
-host = host
+# username = user
+# password = password
+# host = 127.0.0.1
+# port = 3306
+# database = armory
 ```
 
 The [PROJECT] section contains specific settings for various projects. It is recommended to use a unique `base_path` for each assessment you are doing. By default all output is stored under the base_path. This allows you to keep all of the data of the assessment in one place.
@@ -40,6 +44,7 @@ The [DATABASE] section has options for configuring the database. At this time, A
 ## Module configuration
 
 Any module can have configuration options specified in `<module_name>.ini`. The basic format of the file is:
+
 ```
 [ModuleOptions]
 <argument> = <value>
@@ -49,6 +54,7 @@ Any module can have configuration options specified in `<module_name>.ini`. The 
 When processing module arguments, Armory will first read in arguments from the configuration file, then override it with any options explicitly passed on the command line/interactive mode. This can be useful for hardcoding commonly used settings, such as binary paths.
 
 For example, we can create a sample configuration for the "Tko-subs" module. Create `config/Tko-subs.ini` with the following (change the path to match your own):
+
 ```
 [ModuleSettings]
 binary = /home/danny/src/tko-subs/tko-subs
