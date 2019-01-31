@@ -27,6 +27,6 @@ Additionally, it is meant to be easily extendable. Don't see a module for your f
 - [[Configuration|Configuration]] - Information on how to configure Armory and the various modules.
 - [[FAQ|FAQ]] - Frequently Asked Questions
 - [[Database|Database]] - Database Schema and Information
-- [[shell.py|shell.py]] - Python interactive shell with database loaded
+- [[armory-shell|armory-shell]] - Python interactive shell with database loaded
 - [[How to Create a Module|Creating a module]] - Instructions on how to create a module of your own.
 - [[How to Create a Report|Creating a Report]] - Instructions on how to create a report of your own.
