@@ -2,12 +2,12 @@
 
 Armory's usefulness comes from being able to quickly code up a module for a tool and ingest the output for useful data. This data can then be inserted into the database, and used with other tools or reports. Throughout this page, we use the following terminology:
 
-- Module: This is a Python file that lives in `includes/modules`. These are made available via both `armory.py` and `armory_interactive.py`. They are used to *do* something, such as run a tool.
-- Report: This is a Python file that lives in `includes/reports`. These are also made available via both `armory.py` and `armory_interactive.py`. They are used to present data in some format back to the user. They can query the database or even process tool output directly.
-- Template: Templates are basic skeleton classes sitting in `included/`. All of the modules and reports inherit a template for their functionality. The templates usually contain generic code to do common tasks. Anything in the template can be overridden in the module/report itself.
+- Module: This is a Python file that lives either in `armory/includes/modules` or in a custom module folder. These are made available via `armory`. They are used to *do* something, such as run a tool.
+- Report: This is a Python file that lives in `modules/includes/reports` or in a custom report folder. These are also made available via `armory`. They are used to present data in some format back to the user. They can query the database or even process tool output directly.
+- Template: Templates are basic skeleton classes sitting in `armory/included/`. All of the modules and reports inherit a template for their functionality. The templates usually contain generic code to do common tasks. Anything in the template can be overridden in the module/report itself.
 - Tool: This is some third party application that isn't a part of Armory, but that a module can run and process that output of.
 
-Right now, modules are based off of templates in `included/ModuleTemplate.py`. The two templates are as follows:
+Right now, modules are based off of templates in `armory/included/ModuleTemplate.py`. The two templates are as follows:
 
 - ModuleTemplate: Basic template with almost nothing built in. This is what you would base any "out-of-the-box" modules.
 - ToolTemplate: Template designed to allow one to easily create a multithreaded module for an arbitrary tool, and process the output.
@@ -16,10 +16,10 @@ Right now, modules are based off of templates in `included/ModuleTemplate.py`. T
 
 The following is the basic SampleModule. It contains the bare minimum to have a module do something.
 
-```
+```python
 #!/usr/bin/python
 
-from included.ModuleTemplate import ModuleTemplate
+from armory.included.ModuleTemplate import ModuleTemplate
 
 class Module(ModuleTemplate):
     
@@ -45,7 +45,7 @@ The imports at the top import the base template. The `set_options` function defi
 
 The `run` function of the ToolTemplate looks like the following:
 
-```
+```python
 def run(self, args):
         if args.tool_args:
             args.tool_args = ' '.join(args.tool_args)
@@ -75,7 +75,7 @@ def run(self, args):
 
 This verifies the binary exists, sets the timeout used for Popen, then calls `self.get_targets` to generate a list of dictionaries that contain placeholder data that will be inserted into the command. Next it checks if the `no_binary` flag was passed, and if not, builds the command with `self.build_cmd` which contains format placeholders. It then builds a full list of command targets with the command split into a list, as well as the timeout appended on the end. Finally, the whole mess is sent to pool.map for multithreading goodness!
 
-**A note on the timeout** The timeout doesn't actually kill the process if it runs too long, it just moves on. This is good for things like directory brute forcing, so sites that respond... very... slowly... don't bog down everything.
+**A note on the timeout** The timeout doesn't actually kill the process if it runs too long, it just moves on. This is good for things like directory brute forcing, so sites that respond... very... slowly... don't bog down everything. **UPDATE** Seems Python3 actually kills the process when it times out.
 
 As an example, we'll build a module for `tko-subs`, a tool used to check various domains to see if they are vulnerable to hijacking. (The tool can be found [here](https://github.com/anshumanbh/tko-subs)).
 
@@ -84,15 +84,15 @@ As an example, we'll build a module for `tko-subs`, a tool used to check various
 For the first step, we'll copy the skeleton for a tool from the `SampleToolModule.py` module into a new `Tko-subs.py` file.
 
 ```
-cd included/modules
+cd armory/included/modules
 cp SampleToolModule.py Tko-subs.py
 ```
 
 At this point, the file `Tko-subs.py` contains the following code:
-```
+```python
 #!/usr/bin/python
 
-from included.ModuleTemplate import ToolTemplate
+from armory.included.ModuleTemplate import ToolTemplate
 
 class Module(ToolTemplate):
     '''
@@ -134,7 +134,7 @@ class Module(ToolTemplate):
 
 As the very first thing, we'll update the name field to reflect the module, as well as update the `binary_name`. This name will be searched for in the path if the `--binary` flag is not provided. We'll also update the help text.
 
-```
+```python
 class Module(ToolTemplate):
     '''
     This tool will check various subdomains for domain takeover vulnerabilities.
@@ -198,7 +198,7 @@ For our module, we want to take direct control over the `data`, `domain`, `domai
 
 The next function we need to modify is the `get_targets` function. This gets the parsed arguments passed to it, and returns a list of tuples containing the targets and output files. We will build a target list based on the domain names either passed with `-d`, or import them directly from the database.
 
-```
+```python
     def get_targets(self, args):
         '''
         This module is used to build out a target list and output file list, depending on the arguments. Should return a
@@ -247,7 +247,7 @@ The next function we need to modify is the `get_targets` function. This gets the
 We've also added  another import for the `DomainRepository` class, as well as an `__init__` function to set up the database.
 
 ```
-from database.repositories import DomainRepository
+from armory.database.repositories import DomainRepository
 import os
 ```
 
@@ -261,7 +261,7 @@ import os
 
 Next we set up the `build_cmd` function. This takes the parsed arguments and builds out the actual command template that will be used, with format placeholders for the target and output filenames. This returns a string containing both `{target}` and `{output}`, since these were used in the dictionaries from `get_targets`.
 
-```
+```python
     def build_cmd(self, args):
         '''
         Create the actual command that will be executed. Use {target} and {output} as placeholders.
@@ -281,7 +281,7 @@ Next we set up the `build_cmd` function. This takes the parsed arguments and bui
 
 Now we have a module that will run the tool, and generate output. The final step is to go get that output and ingest it back into the database. This won't always be necessary, depending on the tool. We'll modify the `process_output` function to parse all the output files. It is passed the target list generated earlier.
 
-```
+```python
     def process_output(self, cmds):
         '''
         Process the output generated by the earlier commands.
@@ -332,12 +332,12 @@ Now we have a module that will run the tool, and generate output. The final step
 
 Finally, our module should look like this:
 
-```
+```python
 #!/usr/bin/python
 
-from included.ModuleTemplate import ToolTemplate
-from database.repositories import DomainRepository
-from included.utilities.color_display import display_new, display_error, display_warning, display
+from armory.included.ModuleTemplate import ToolTemplate
+from armory.database.repositories import DomainRepository
+from armory.included.utilities.color_display import display_new, display_error, display_warning, display
 import os
 import pdb
 
